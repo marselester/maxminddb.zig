@@ -55,11 +55,11 @@ pub fn main(init: std.process.Init) !void {
             lookup_errors += 1;
             continue;
         };
-        if (result == null) {
+        if (result == .not_found) {
             not_found_count += 1;
             continue;
         }
-        _ = cache.decode(&db, result.?, .{ .only = fields }) catch |err| {
+        _ = cache.decode(&db, result.found, .{ .only = fields }) catch |err| {
             std.debug.print("! Decode error for IP {any}: {any}\n", .{ ip, err });
             lookup_errors += 1;
             continue;

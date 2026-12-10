@@ -136,7 +136,7 @@ test "cache hit returns same value" {
     defer c.deinit();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     // Cache miss, decodes.
     const v1 = try c.decode(&db, result, .{});
@@ -164,12 +164,12 @@ test "cache eviction" {
     defer c.deinit();
 
     const ip1 = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result1 = (try db.lookup(ip1, .{})).?;
+    const result1 = (try db.lookup(ip1, .{})).found;
     _ = try c.decode(&db, result1, .{});
     try expect(c.get(result1.pointer) != null);
 
     const ip2 = try std.Io.net.IpAddress.parse("2001:218::", 0);
-    const result2 = (try db.lookup(ip2, .{})).?;
+    const result2 = (try db.lookup(ip2, .{})).found;
     _ = try c.decode(&db, result2, .{});
 
     // result1 is evicted.
@@ -193,9 +193,9 @@ test "cache ring buffer wrap-around" {
     const ip2 = try std.Io.net.IpAddress.parse("2001:218::", 0);
     const ip3 = try std.Io.net.IpAddress.parse("216.160.83.56", 0);
 
-    const result1 = (try db.lookup(ip1, .{})).?;
-    const result2 = (try db.lookup(ip2, .{})).?;
-    const result3 = (try db.lookup(ip3, .{})).?;
+    const result1 = (try db.lookup(ip1, .{})).found;
+    const result2 = (try db.lookup(ip2, .{})).found;
+    const result3 = (try db.lookup(ip3, .{})).found;
 
     _ = try c.decode(&db, result1, .{});
     _ = try c.decode(&db, result2, .{});
@@ -220,7 +220,7 @@ test "cache decode with field filtering" {
     defer c.deinit();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const v = try c.decode(&db, result, .{ .only = &.{"city"} });
     try expectEqualStrings("Linköping", v.city.names.?.get("en").?);

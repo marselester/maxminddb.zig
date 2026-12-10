@@ -484,7 +484,7 @@ test "reject a map key that is not a string" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("163.254.149.39", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     var arena = std.heap.ArenaAllocator.init(allocator);
     defer arena.deinit();
@@ -890,7 +890,7 @@ test "query with any.Value and field name filtering" {
     try expectEqual(null, got.value.get("location"));
 }
 
-test "IPv4 index matches non-indexed find" {
+test "IPv4 index matches non-indexed lookup" {
     var db = try Reader.mmap(
         allocator,
         io,
@@ -916,16 +916,7 @@ test "IPv4 index matches non-indexed find" {
         "255.255.255.255",
     }) |ip_str| {
         const ip = try std.Io.net.IpAddress.parse(ip_str, 0);
-        const result1 = try db.lookup(ip, .{});
-        const result2 = try db_idx.lookup(ip, .{});
-
-        if (result1) |r1| {
-            const r2 = result2.?;
-            try expectEqual(r1.pointer, r2.pointer);
-            try expectEqual(r1.network.prefix_len, r2.network.prefix_len);
-        } else {
-            try expect(result2 == null);
-        }
+        try expectEqual(try db.lookup(ip, .{}), try db_idx.lookup(ip, .{}));
     }
 }
 
@@ -1013,9 +1004,37 @@ test "lookup skips empty records by default" {
     const ip = try std.Io.net.IpAddress.parse("1.0.0.1", 0);
 
     // Empty records are skipped by default.
-    try expect(try db.lookup(ip, .{}) == null);
+    const want: Reader.Lookup = .{ .not_found = try Network.parse("1.0.0.0/15") };
+    try expectEqual(want, try db.lookup(ip, .{}));
 
-    try expect((try db.lookup(ip, .{ .include_empty_values = true })) != null);
+    try expect((try db.lookup(ip, .{ .include_empty_values = true })) == .found);
+}
+
+test "lookup reports the network with or without a record" {
+    var db = try Reader.mmap(
+        allocator,
+        io,
+        "test-data/test-data/MaxMind-DB-test-mixed-24.mmdb",
+        .{},
+    );
+    defer db.close();
+
+    const tests = [_]struct {
+        ip: []const u8,
+        found: bool,
+        network: []const u8,
+    }{
+        .{ .ip = "1.1.1.1", .found = true, .network = "1.1.1.1/32" },
+        .{ .ip = "2.0.0.1", .found = false, .network = "2.0.0.0/7" },
+        .{ .ip = "2001:db8::1", .found = false, .network = "2001:db8::/32" },
+    };
+
+    for (tests) |tc| {
+        const ip = try std.Io.net.IpAddress.parse(tc.ip, 0);
+        const got = try db.lookup(ip, .{});
+        try expectEqual(tc.found, got == .found);
+        try expectEqual(try Network.parse(tc.network), got.network());
+    }
 }
 
 test "scan skips empty records" {
@@ -1064,7 +1083,7 @@ test "getPath with an empty path returns a map at the record root" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const root = (try db.getPath(result, &.{})).?;
     try expect(root == .map);
@@ -1081,7 +1100,7 @@ test "getPath walks map-key paths to each scalar variant" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const iso = (try db.getPath(result, &.{ "country", "iso_code" })).?;
     try expect(iso == .string);
@@ -1110,7 +1129,7 @@ test "getPath returns null for unresolved paths" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     try expectEqual(null, try db.getPath(result, &.{"nonexistent"}));
     try expectEqual(null, try db.getPath(result, &.{ "country", "nonexistent" }));
@@ -1127,7 +1146,7 @@ test "Array.at and Array.len" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const subs_v = (try db.getPath(result, &.{"subdivisions"})).?;
     try expect(subs_v == .array);
@@ -1155,7 +1174,7 @@ test "lazy Map.get on a nested map" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("89.160.20.128", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const names_v = (try db.getPath(result, &.{ "country", "names" })).?;
     try expect(names_v == .map);
@@ -1178,7 +1197,7 @@ test "getPath indexes into arrays" {
     defer db.close();
 
     const ip = try std.Io.net.IpAddress.parse("1.1.1.0", 0);
-    const result = (try db.lookup(ip, .{})).?;
+    const result = (try db.lookup(ip, .{})).found;
 
     const tests = [_]struct {
         path: []const []const u8,

@@ -209,12 +209,25 @@ pub const Reader = struct {
         _,
     };
 
-    /// A located result in the database, returned by lookup() and NetworkIterator.next().
+    /// A located result in the database, from lookup() and NetworkIterator.next().
     /// Contains a pointer into the data section and the network that matched.
     /// Pass it to decode() or Cache.decode() to get the record value.
     pub const Result = struct {
         pointer: DataPointer,
         network: net.Network,
+    };
+
+    pub const Lookup = union(enum) {
+        found: Result,
+        not_found: net.Network,
+
+        /// The network the search covered, with or without a record.
+        pub fn network(self: Lookup) net.Network {
+            return switch (self) {
+                .found => |result| result.network,
+                .not_found => |covered| covered,
+            };
+        }
     };
 
     /// Decoded wraps a value with an arena that owns all its allocations.
@@ -407,23 +420,27 @@ pub const Reader = struct {
         address: std.Io.net.IpAddress,
         options: QueryOptions,
     ) QueryError!?Decoded(T) {
-        const result = try self.lookup(
+        const result = switch (try self.lookup(
             address,
             .{ .include_empty_values = options.include_empty_values },
-        ) orelse return null;
+        )) {
+            .found => |result| result,
+            .not_found => return null,
+        };
 
         return try self.decode(T, allocator, result, .{ .only = options.only });
     }
 
     /// Looks up the record for an IP address (no decoding).
-    /// Returns null if the IP address is not found or the record is empty.
+    /// It is .not_found if the IP address is not found or the record is empty,
+    /// with the network the search covered.
     /// Empty records are skipped by default.
     /// Use include_empty_values = true to return them.
     pub fn lookup(
         self: *const Reader,
         address: std.Io.net.IpAddress,
         options: ResultOptions,
-    ) LookupError!?Result {
+    ) LookupError!Lookup {
         const ip = net.IP.from(address);
         if (ip.bitCount() == 128 and self.metadata.ip_version == 4) {
             return error.IPv6AddressInIPv4Database;
@@ -438,17 +455,16 @@ pub const Reader = struct {
             pointer, prefix_len = try self.findAddressInTree(ip, start_node, 0);
         }
 
-        if (pointer == .none) {
-            return null;
-        }
-
-        if (!options.include_empty_values and try self.isEmptyRecord(pointer)) {
-            return null;
+        const network = ip.mask(prefix_len).network(prefix_len);
+        if (pointer == .none or (!options.include_empty_values and try self.isEmptyRecord(pointer))) {
+            return .{ .not_found = network };
         }
 
         return .{
-            .pointer = pointer,
-            .network = ip.mask(prefix_len).network(prefix_len),
+            .found = .{
+                .pointer = pointer,
+                .network = network,
+            },
         };
     }
 
