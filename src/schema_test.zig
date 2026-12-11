@@ -393,7 +393,7 @@ test "GeoIP2 Enterprise" {
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
-        &.{ "USA", "United States", "Estados Unidos", "États-Unis", "アメリカ合衆国", "Estados Unidos", "США", "美国" },
+        &.{ "USA", "United States", "Estados Unidos", "États-Unis", "アメリカ", "EUA", "США", "美国" },
     );
 
     try expectEqualDeep(
@@ -420,7 +420,7 @@ test "GeoIP2 Enterprise" {
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
-        &.{ "USA", "United States", "Estados Unidos", "États-Unis", "アメリカ合衆国", "Estados Unidos", "США", "美国" },
+        &.{ "USA", "United States", "Estados Unidos", "États-Unis", "アメリカ", "EUA", "США", "美国" },
     );
 
     try expectEqualDeep(geoip2.Enterprise.RepresentedCountry{}, got.value.represented_country);

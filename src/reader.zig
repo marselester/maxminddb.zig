@@ -456,7 +456,13 @@ pub const Reader = struct {
         }
 
         const network = ip.mask(prefix_len).network(prefix_len);
-        if (pointer == .none or (!options.include_empty_values and try self.isEmptyRecord(pointer))) {
+        if (pointer == .none) {
+            return .{ .not_found = network };
+        }
+
+        // A record outside the data section is a corrupt tree, also when empty records are kept.
+        const record_offset = try self.resolveDataPointer(pointer);
+        if (!options.include_empty_values and try self.isEmptyRecord(record_offset)) {
             return .{ .not_found = network };
         }
 
@@ -719,9 +725,8 @@ pub const Reader = struct {
         };
     }
 
-    // Checks if the record at the given data pointer is an empty map (zero entries).
-    fn isEmptyRecord(self: *const Reader, pointer: DataPointer) !bool {
-        const record_offset = try self.resolveDataPointer(pointer);
+    // Checks if the record at the given data section offset is an empty map (zero entries).
+    fn isEmptyRecord(self: *const Reader, record_offset: usize) !bool {
         var d = self.recordDecoder(record_offset);
 
         return d.isEmptyMap();
@@ -924,6 +929,7 @@ pub const NetworkIterator = struct {
     stack: [max_stack_size]ScanNode = undefined,
     stack_len: usize = 0,
     include_empty_values: bool,
+    // Descents since the last data record.
     descents: usize = 0,
 
     // Max depth is bit_count - prefix_len + 1 (129 for IPv6 /0).
@@ -956,8 +962,11 @@ pub const NetworkIterator = struct {
 
             // Data pointer (> node_count) means this node holds a record.
             if (current.node > self.node_count) {
+                self.descents = 0;
+
                 const pointer: Reader.DataPointer = @fromBackingInt(current.node);
-                if (!self.include_empty_values and try reader.isEmptyRecord(pointer)) {
+                const record_offset = try reader.resolveDataPointer(pointer);
+                if (!self.include_empty_values and try reader.isEmptyRecord(record_offset)) {
                     continue;
                 }
 
@@ -972,6 +981,8 @@ pub const NetworkIterator = struct {
                     return error.InvalidTreeNode;
                 }
 
+                // A crafted tree can share nodes so that the scan walks an exponential
+                // number of paths with no record.
                 if (self.descents >= self.node_count) {
                     return error.InvalidTreeNode;
                 }
