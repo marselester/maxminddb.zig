@@ -50,7 +50,45 @@ pub const Metadata = struct {
             }
         };
 
+        // The spec requires unique keys in the metadata and in its description map.
+        const keys = try topLevelKeys(allocator, src);
+        defer allocator.free(keys);
+        try requireUniqueKeys(keys);
+        if (metadata.description) |description| {
+            const description_keys = try allocator.alloc([]const u8, description.entries.len);
+            defer allocator.free(description_keys);
+            for (description_keys, description.entries) |*key, entry| {
+                key.* = entry.key;
+            }
+
+            try requireUniqueKeys(description_keys);
+        }
+
         return metadata;
+    }
+
+    // Returns the keys of the metadata map.
+    fn topLevelKeys(allocator: std.mem.Allocator, src: []const u8) ![][]const u8 {
+        var d = try sectionDecoder(src);
+        const map = try d.decodeFieldHeader();
+        const keys = try allocator.alloc([]const u8, map.size);
+        for (keys) |*key| {
+            key.* = try d.decodeStringKey();
+            try d.skipValue();
+        }
+
+        return keys;
+    }
+
+    // Compares every pair.
+    fn requireUniqueKeys(keys: []const []const u8) !void {
+        for (keys, 0..) |key, i| {
+            for (keys[i + 1 ..]) |other| {
+                if (std.mem.eql(u8, key, other)) {
+                    return error.InvalidMetadata;
+                }
+            }
+        }
     }
 
     fn sectionDecoder(src: []const u8) !decoder.Decoder {
