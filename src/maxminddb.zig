@@ -358,8 +358,44 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         want: ?anyerror,
     }{
         .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-boolean-size-2.mmdb",
+            .want = error.InvalidBoolSize,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-container-type.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-corrupt-search-tree.mmdb",
             .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-contains-metadata-marker.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-ends-at-metadata-marker.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-extends-into-metadata-marker.mmdb",
+            .want = error.InvalidDataOffset,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-section-1-byte.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-section-2-bytes.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-section-empty.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-data-section-truncated-size.mmdb",
+            .want = error.InvalidDataOffset,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-deep-array-nesting.mmdb",
@@ -378,8 +414,56 @@ test "each bad-data fixture decodes fully or fails with its known error" {
             .want = null,
         },
         .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-end-marker-type.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-extended-type-0.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-extended-type-9.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-major-version-3.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-metadata-marker-only.mmdb",
             .want = error.InvalidDataOffset,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-metadata-truncated-size.mmdb",
+            .want = error.InvalidDataOffset,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-no-data-separator.mmdb",
+            .want = error.CorruptedTree,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-no-search-tree.mmdb",
+            .want = error.CorruptedTree,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-bytes-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-description-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-nested-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-pointer-map-key.mmdb",
+            .want = error.InvalidMapKey,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-offset-integer-overflow.mmdb",
@@ -394,6 +478,38 @@ test "each bad-data fixture decodes fully or fails with its known error" {
             .want = error.InvalidDataOffset,
         },
         .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-pointer-into-metadata.mmdb",
+            .want = error.InvalidPointer,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-pointers-to-scalars.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-record-points-at-metadata-marker.mmdb",
+            .want = error.CorruptedTree,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-description-key.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-metadata-key.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-node-count.mmdb",
+            .want = error.CorruptedTree,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-pointer-key.mmdb",
+            .want = null,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-search-tree-deeper-than-address.mmdb",
+            .want = error.InvalidTreeNode,
+        },
+        .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-separator-record-max-left.mmdb",
             .want = error.CorruptedTree,
         },
@@ -403,6 +519,10 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-separator-record-min-right.mmdb",
+            .want = error.CorruptedTree,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-short-data-separator.mmdb",
             .want = error.CorruptedTree,
         },
         .{
@@ -444,11 +564,85 @@ test "each bad-data fixture decodes fully or fails with its known error" {
     };
 
     for (tests) |tc| {
+        errdefer std.debug.print("bad-data fixture: {s}\n", .{tc.path});
+
         if (tc.want) |want| {
             try expectError(want, decodeAll(tc.path));
         } else {
             _ = try decodeAll(tc.path);
         }
+    }
+
+    var dir = try std.Io.Dir.cwd().openDir(io, "test-data/bad-data", .{ .iterate = true });
+    defer dir.close(io);
+
+    var walker = try dir.walk(allocator);
+    defer walker.deinit();
+
+    while (try walker.next(io)) |entry| {
+        if (!std.mem.endsWith(u8, entry.basename, ".mmdb")) {
+            continue;
+        }
+
+        for (tests) |tc| {
+            if (std.mem.eql(u8, std.fs.path.basename(tc.path), entry.basename)) {
+                break;
+            }
+        } else {
+            std.debug.print("bad-data fixture not listed: {s}\n", .{entry.path});
+            return error.TestUnexpectedResult;
+        }
+    }
+}
+
+test "a path that reads or skips a bad value fails" {
+    const tests = [_]struct {
+        path: []const u8,
+        want: anyerror,
+    }{
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-container-type.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-end-marker-type.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-extended-type-0.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-extended-type-9.mmdb",
+            .want = error.UnknownFieldType,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-bytes-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-nested-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+        .{
+            .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-pointer-map-key.mmdb",
+            .want = error.InvalidMapKey,
+        },
+    };
+
+    const ip = try std.Io.net.IpAddress.parse("1.2.3.4", 0);
+    for (tests) |tc| {
+        errdefer std.debug.print("bad-data fixture: {s}\n", .{tc.path});
+
+        var db = try Reader.mmap(allocator, io, tc.path, .{});
+        defer db.close();
+
+        const result = (try db.lookup(ip, .{})).found;
+        try expectError(tc.want, db.getPath(result, &.{"after"}));
     }
 }
 
@@ -474,24 +668,31 @@ test "a broken search tree reports InvalidTreeNode from lookup and from iteratio
     }
 }
 
-test "reject a map key that is not a string" {
+test "a record past the data section reports CorruptedTree from lookup and from iteration" {
     var db = try Reader.mmap(
         allocator,
         io,
-        "test-data/bad-data/maxminddb-python/bad-unicode-in-map-key.mmdb",
+        "test-data/bad-data/libmaxminddb/libmaxminddb-record-points-at-metadata-marker.mmdb",
         .{},
     );
     defer db.close();
 
-    const ip = try std.Io.net.IpAddress.parse("163.254.149.39", 0);
-    const result = (try db.lookup(ip, .{})).found;
+    // The right record of the root points at the metadata marker.
+    const ip = try std.Io.net.IpAddress.parse("128.0.0.1", 0);
+    for ([_]bool{ false, true }) |include_empty_values| {
+        const options: Reader.ResultOptions = .{
+            .include_empty_values = include_empty_values,
+        };
+        try expectError(error.CorruptedTree, db.lookup(ip, options));
 
-    var arena = std.heap.ArenaAllocator.init(allocator);
-    defer arena.deinit();
-    try expectError(
-        error.InvalidMapKey,
-        db.decodeUnmanaged(any.Value, arena.allocator(), result, .{}),
-    );
+        var it = try db.networks(null, options);
+        while (true) {
+            _ = (it.next() catch |err| {
+                try expectEqual(error.CorruptedTree, err);
+                break;
+            }) orelse return error.TestExpectedError;
+        }
+    }
 }
 
 test "decode every MMDB data type" {
@@ -712,22 +913,6 @@ test "reject invalid node count" {
         error.CorruptedTree,
         Reader.mmap(allocator, io, "test-data/test-data/GeoIP2-City-Test-Invalid-Node-Count.mmdb", .{}),
     );
-}
-
-test "reject a search tree that runs into the metadata" {
-    const src = try std.Io.Dir.cwd().readFileAlloc(
-        io,
-        "test-data/test-data/MaxMind-DB-test-ipv4-24.mmdb",
-        allocator,
-        .limited(4096),
-    );
-    defer allocator.free(src);
-
-    // 175 nodes end the search tree past the metadata marker, but not past the end of the file.
-    const key = "node_count";
-    const value = std.mem.findLast(u8, src, key).? + key.len;
-    src[value + 1] = 175;
-    try expectError(error.CorruptedTree, Reader.openBytes(allocator, src, .{}));
 }
 
 test "reject IPv6 on IPv4-only database" {

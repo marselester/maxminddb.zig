@@ -199,6 +199,8 @@ pub const Decoder = struct {
             .Pointer => _ = try self.decodePointer(field.size),
             // Bool has no payload, size is encoded in the control byte.
             .Bool => {},
+            // Decoding rejects these deprecated types.
+            .Container, .Marker => return error.UnknownFieldType,
             // Skip each array element.
             .Array => {
                 try self.boundArray(field.size);
@@ -216,7 +218,12 @@ pub const Decoder = struct {
                 defer self.ascend();
 
                 for (0..field.size) |_| {
-                    try self.skipValue();
+                    const key = try self.decodeFieldHeader();
+                    switch (key.type) {
+                        .String => self.offset += key.size,
+                        .Pointer => _ = try self.decodePointer(key.size),
+                        else => return error.InvalidMapKey,
+                    }
                     try self.skipValue();
                 }
             },
@@ -379,9 +386,9 @@ pub const Decoder = struct {
                 try self.requireBytes(1);
             }
 
-            // Extended types are 7 (Map) through 15 (Float), so valid extended byte values are 0-8.
+            // Extended types are 8 (Int32) through 15 (Float), so valid extended byte values are 1-8.
             const ext_byte = self.src[self.offset];
-            if (ext_byte > 8) {
+            if (ext_byte == 0 or ext_byte > 8) {
                 return error.UnknownFieldType;
             }
 
