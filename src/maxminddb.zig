@@ -491,19 +491,19 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-description-key.mmdb",
-            .want = null,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-metadata-key.mmdb",
-            .want = null,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-node-count.mmdb",
-            .want = error.CorruptedTree,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-repeated-pointer-key.mmdb",
-            .want = null,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-search-tree-deeper-than-address.mmdb",
