@@ -984,6 +984,7 @@ pub const NetworkIterator = struct {
     };
 
     /// Returns the next result (pointer + network) or null when exhausted.
+    /// After error.InvalidTreeNode the search tree is broken, so the iteration ends.
     pub fn next(self: *Self) Reader.CorruptDataError!?Reader.Result {
         while (self.pop()) |current| {
             const reader = self.reader;
@@ -1019,12 +1020,14 @@ pub const NetworkIterator = struct {
                 // A valid tree resolves within bit_count levels.
                 // A deeper internal node is cyclic or malformed.
                 if (current.prefix_len >= bit_count) {
+                    self.stack_len = 0;
                     return error.InvalidTreeNode;
                 }
 
                 // A crafted tree can share nodes so that the scan walks an exponential
                 // number of paths with no record.
                 if (self.descents >= self.node_count) {
+                    self.stack_len = 0;
                     return error.InvalidTreeNode;
                 }
                 self.descents += 1;

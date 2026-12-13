@@ -666,6 +666,8 @@ test "a broken search tree reports InvalidTreeNode from lookup and from iteratio
             break;
         }) orelse return error.TestExpectedError;
     }
+    // A broken search tree ends the scan.
+    try expectEqual(null, try it.next());
 }
 
 test "a record past the data section reports CorruptedTree from lookup and from iteration" {
