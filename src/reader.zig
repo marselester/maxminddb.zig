@@ -343,7 +343,7 @@ pub const Reader = struct {
             .arena = arena,
         };
 
-        r.setIPv4Start();
+        try r.setIPv4Start();
 
         if (r.ipv4_index_first_n_bits > 0) {
             try r.buildIPv4Index();
@@ -678,6 +678,11 @@ pub const Reader = struct {
         }
         std.debug.assert(self.ipv4_index == null);
 
+        // Every IPv4 lookup ends at ipv4_start when it is a record or an empty record.
+        if (self.ipv4_start >= self.metadata.node_count) {
+            return;
+        }
+
         const index_size = std.math.shl(usize, 1, self.ipv4_index_first_n_bits);
         self.ipv4_index = try self.arena.allocator().alloc(u32, index_size);
         errdefer self.ipv4_index = null;
@@ -888,7 +893,7 @@ pub const Reader = struct {
         return if (length == 128) 0 else self.ipv4_start;
     }
 
-    fn setIPv4Start(self: *Reader) void {
+    fn setIPv4Start(self: *Reader) error{CorruptedTree}!void {
         if (self.metadata.ip_version != 6) {
             return;
         }
@@ -897,10 +902,17 @@ pub const Reader = struct {
 
         // We are looking up an IPv4 address in an IPv6 tree.
         // Skip over the first 96 nodes.
+        var path: [96]usize = undefined;
         var node: usize = 0;
         var i: usize = 0;
         while (i < 96 and node < node_count) : (i += 1) {
+            path[i] = node;
             node = self.readNode(node, 0);
+        }
+
+        // A cycle on the path ends at a node seen before: IPv4 lookups would then read IPv6 records.
+        if (std.mem.findScalar(usize, path[0..i], node) != null) {
+            return error.CorruptedTree;
         }
 
         self.ipv4_start = node;
