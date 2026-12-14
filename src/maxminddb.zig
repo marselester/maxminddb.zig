@@ -1170,7 +1170,8 @@ test "scan yields record when start node is a data pointer" {
 
     const item = (try it.next()) orelse return error.TestExpectedNotNull;
     defer item.deinit();
-    try expectEqual(0, item.network.prefix_len);
+    // The IPv6 tree reaches the record at ::/64, before the IPv4 subtree.
+    try expectEqual(try Network.parse("::/64"), item.network);
 
     if (try it.next()) |i| {
         i.deinit();

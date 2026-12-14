@@ -125,6 +125,7 @@ pub const Reader = struct {
     data_start: usize,
     data_end: usize,
     ipv4_start: usize,
+    ipv4_start_bit_depth: u8,
     // ipv4_index is a flat array of tree node IDs and data offsets
     // for fast lookup of IPv4 addresses by their first N bits.
     // Instead of traversing the tree bit by bit from the root,
@@ -334,6 +335,7 @@ pub const Reader = struct {
             .data_end = data_end,
             .strict = options.strict,
             .ipv4_start = 0,
+            .ipv4_start_bit_depth = 96,
             .ipv4_index_first_n_bits = options.ipv4_index_first_n_bits,
             .ipv4_index = null,
             .ipv4_index_prefix_len = null,
@@ -493,7 +495,12 @@ pub const Reader = struct {
             pointer, prefix_len = try self.findAddressInTree(ip, start_node, 0);
         }
 
-        const network = ip.mask(prefix_len).network(prefix_len);
+        var network = ip.mask(prefix_len).network(prefix_len);
+        if (ip == .v4) {
+            if (self.ipv4StartNetwork()) |n| {
+                network = n;
+            }
+        }
         if (pointer == .none) {
             return .{ .not_found = network };
         }
@@ -604,16 +611,17 @@ pub const Reader = struct {
 
         // Traverse down the tree to the level that matches the CIDR prefix.
         // Track depth as number of tree edges traversed (becomes the network prefix length).
-        const ip_bytes = ip.mask(prefix_len);
+        var ip_bytes = ip.mask(prefix_len);
         var depth: usize = 0;
-        if (node < node_count) {
-            while (depth < prefix_len) {
-                node = self.readNode(node, ip_bytes.bitAt(depth));
-                depth += 1;
-                if (node >= node_count) {
-                    break;
-                }
+        if (bit_count == 32) {
+            if (self.ipv4StartNetwork()) |n| {
+                // ipv4_start is a record or an empty record: start the scan at its IPv6 network.
+                ip_bytes = net.IP.from(n.ip);
+                depth = n.prefix_len;
             }
+        }
+        while (depth < prefix_len and node < node_count) : (depth += 1) {
+            node = self.readNode(node, ip_bytes.bitAt(depth));
         }
 
         var it = NetworkIterator{
@@ -865,6 +873,17 @@ pub const Reader = struct {
         return error.InvalidTreeNode;
     }
 
+    // The network of ipv4_start when an IPv6 tree reaches a record or an empty record before bit 96,
+    // so that every IPv4 address shares it, e.g., ::/8.
+    // Null when the IPv4 path reaches bit 96, so that IPv4 networks keep the IPv4 family.
+    fn ipv4StartNetwork(self: *const Reader) ?net.Network {
+        if (self.ipv4_start_bit_depth == 96) {
+            return null;
+        }
+
+        return .{ .ip = net.Network.all_ipv6.ip, .prefix_len = self.ipv4_start_bit_depth };
+    }
+
     fn startNode(self: *const Reader, length: usize) usize {
         return if (length == 128) 0 else self.ipv4_start;
     }
@@ -885,6 +904,7 @@ pub const Reader = struct {
         }
 
         self.ipv4_start = node;
+        self.ipv4_start_bit_depth = @intCast(i);
     }
 
     fn readNode(self: *const Reader, node_number: usize, index: usize) usize {
