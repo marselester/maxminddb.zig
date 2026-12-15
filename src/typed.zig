@@ -38,7 +38,8 @@ pub fn decode(
         return .{};
     }
 
-    const data_field = try d.decodeFieldHeader();
+    // The root of a record can be a pointer to the map.
+    const data_field = try d.resolveField();
     return try decodeStruct(d, allocator, T, data_field, field_names);
 }
 
