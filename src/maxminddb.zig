@@ -431,7 +431,7 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-metadata-marker-only.mmdb",
-            .want = error.InvalidDataOffset,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-metadata-truncated-size.mmdb",
@@ -439,11 +439,11 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-no-data-separator.mmdb",
-            .want = error.CorruptedTree,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-no-search-tree.mmdb",
-            .want = error.CorruptedTree,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-non-string-bytes-map-key.mmdb",
@@ -523,7 +523,7 @@ test "each bad-data fixture decodes fully or fails with its known error" {
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-short-data-separator.mmdb",
-            .want = error.CorruptedTree,
+            .want = error.InvalidMetadata,
         },
         .{
             .path = "test-data/bad-data/libmaxminddb/libmaxminddb-uint64-max-epoch.mmdb",
@@ -912,7 +912,7 @@ test "reject invalid prefix length" {
 
 test "reject invalid node count" {
     try expectError(
-        error.CorruptedTree,
+        error.InvalidMetadata,
         Reader.mmap(allocator, io, "test-data/test-data/GeoIP2-City-Test-Invalid-Node-Count.mmdb", .{}),
     );
 }

@@ -25,6 +25,17 @@ pub const Metadata = struct {
     // The last occurrence of this string in the file marks the end of the data section
     // and the beginning of the metadata.
     const start_marker = "\xAB\xCD\xEFMaxMind.com";
+    // The spec limits the metadata section to 128 KB.
+    const max_section_size = 128 * 1024;
+    const required_keys = [_][]const u8{
+        "binary_format_major_version",
+        "binary_format_minor_version",
+        "build_epoch",
+        "database_type",
+        "ip_version",
+        "node_count",
+        "record_size",
+    };
 
     /// Decodes database metadata which is stored as a separate data section,
     /// see https://maxmind.github.io/MaxMind-DB/#database-metadata.
@@ -53,10 +64,24 @@ pub const Metadata = struct {
         // The spec requires unique keys in the metadata and in its description map.
         const keys = try topLevelKeys(allocator, src);
         defer allocator.free(keys);
+
         try requireUniqueKeys(keys);
+
+        // The spec requires every key but description and languages.
+        for (required_keys) |required| {
+            for (keys) |key| {
+                if (std.mem.eql(u8, key, required)) {
+                    break;
+                }
+            } else {
+                return error.InvalidMetadata;
+            }
+        }
+
         if (metadata.description) |description| {
             const description_keys = try allocator.alloc([]const u8, description.entries.len);
             defer allocator.free(description_keys);
+
             for (description_keys, description.entries) |*key, entry| {
                 key.* = entry.key;
             }
@@ -100,10 +125,16 @@ pub const Metadata = struct {
     }
 
     fn findStart(src: []const u8) !usize {
-        var metadata_start = std.mem.findLast(u8, src, start_marker) orelse {
+        const window_start = src.len -| max_section_size;
+        const marker = std.mem.findLast(u8, src[window_start..], start_marker) orelse {
             return error.MetadataStartNotFound;
         };
-        metadata_start += start_marker.len;
+
+        const metadata_start = window_start + marker + start_marker.len;
+        // A marker with nothing after it is no metadata.
+        if (metadata_start == src.len) {
+            return error.InvalidMetadata;
+        }
 
         return metadata_start;
     }
@@ -311,21 +342,22 @@ pub const Reader = struct {
             else => return error.UnknownIPVersion,
         }
 
+        // A search tree that does not fit the file means node_count is wrong.
         const search_tree_size = std.math.mul(
             usize,
             metadata.node_count,
             metadata.record_size / 4,
-        ) catch return error.CorruptedTree;
+        ) catch return error.InvalidMetadata;
 
         const data_offset = std.math.add(
             usize,
             search_tree_size,
             data_section_separator_size,
-        ) catch return error.CorruptedTree;
+        ) catch return error.InvalidMetadata;
 
         const data_end = try Metadata.findStart(src) - Metadata.start_marker.len;
         if (data_offset > data_end) {
-            return error.CorruptedTree;
+            return error.InvalidMetadata;
         }
 
         var r = Reader{
