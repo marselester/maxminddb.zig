@@ -62,6 +62,15 @@ const ControlByte = packed struct(u8) {
     }
 };
 
+// The largest integer that decoding accepts for each type.
+const max_integer_size = std.EnumArray(FieldType, usize).initDefault(std.math.maxInt(usize), .{
+    .Uint16 = 2,
+    .Uint32 = 4,
+    .Int32 = 4,
+    .Uint64 = 8,
+    .Uint128 = 16,
+});
+
 pub const Decoder = struct {
     src: []const u8,
     offset: usize,
@@ -198,7 +207,7 @@ pub const Decoder = struct {
             // Consume the pointer bytes, don't follow to its payload.
             .Pointer => _ = try self.decodePointer(field.size),
             // Bool has no payload, size is encoded in the control byte.
-            .Bool => {},
+            .Bool => if (field.size > 1) return error.InvalidBoolSize,
             // Decoding rejects these deprecated types.
             .Container, .Marker => return error.UnknownFieldType,
             // Skip each array element.
@@ -227,8 +236,15 @@ pub const Decoder = struct {
                     try self.skipValue();
                 }
             },
-            // For other types, just advance the offset past the payload.
+            // Check the sizes that decoding checks, so that a skip cannot land mid-value.
+            .Double => _ = try self.decodeDouble(field.size),
+            .Float => _ = try self.decodeFloat(field.size),
+            // For other types, advance past the payload.
             else => {
+                if (field.size > max_integer_size.get(field.type)) {
+                    return error.InvalidIntegerSize;
+                }
+
                 self.offset += field.size;
             },
         }
