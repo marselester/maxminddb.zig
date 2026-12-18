@@ -136,6 +136,11 @@ pub fn walkPath(d: *decoder.Decoder, path: []const []const u8) decoder.Decoder.E
 /// resolving a negative value from the end (-1 is the last element).
 /// Returns null on a non-numeric step or a negative index before the start.
 pub fn arrayIndex(step: []const u8, len: usize) ?usize {
+    const digits = if (step.len > 0 and step[0] == '-') step[1..] else step;
+    if (digits.len == 0 or std.mem.findNone(u8, digits, "0123456789") != null) {
+        return null;
+    }
+
     const i = std.fmt.parseInt(isize, step, 10) catch return null;
     if (i >= 0) {
         return @intCast(i);
