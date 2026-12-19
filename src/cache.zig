@@ -140,14 +140,14 @@ test "cache hit returns same value" {
 
     // Cache miss, decodes.
     const v1 = try c.decode(&db, result, .{});
-    try expectEqualStrings("SE", v1.country.iso_code);
+    try expectEqualStrings("SE", v1.country.iso_code.?);
 
     // Cache hit, same pointer.
     const v2 = try c.decode(&db, result, .{});
-    try expectEqualStrings("SE", v2.country.iso_code);
+    try expectEqualStrings("SE", v2.country.iso_code.?);
 
     const v3 = c.get(result.pointer).?;
-    try expectEqualStrings("SE", v3.country.iso_code);
+    try expectEqualStrings("SE", v3.country.iso_code.?);
 }
 
 test "cache eviction" {
@@ -225,7 +225,7 @@ test "cache decode with field filtering" {
     const v = try c.decode(&db, result, .{ .only = &.{"city"} });
     try expectEqualStrings("Linköping", v.city.names.?.get("en").?);
     // Country was not decoded.
-    try expectEqualStrings("", v.country.iso_code);
+    try std.testing.expectEqual(null, v.country.iso_code);
 }
 
 test "cache rejects size 0" {

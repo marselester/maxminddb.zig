@@ -249,8 +249,11 @@ pub const Reader = struct {
 
     /// Options for lookup() and networks().
     pub const ResultOptions = struct {
-        /// Include records that are empty maps. Skipped by default.
-        include_empty_values: bool = false,
+        /// Include records that are empty maps.
+        /// An empty map is a record: the search tree maps the network to a map with no entries, e.g.,
+        /// an Anonymous-IP network with no anonymizer flag.
+        /// Set false to skip them.
+        include_empty_values: bool = true,
     };
 
     /// Options for decode() and decodeUnmanaged().
@@ -265,8 +268,9 @@ pub const Reader = struct {
         /// Decode only the specified top-level fields, e.g., &.{"city", "country"}.
         /// Null means decode all fields.
         only: ?[]const []const u8 = null,
-        /// Include records that are empty maps. Skipped by default.
-        include_empty_values: bool = false,
+        /// Include records that are empty maps.
+        /// Set false to skip them.
+        include_empty_values: bool = true,
     };
 
     /// Raw pointer into the data section as stored in the search tree.
@@ -482,7 +486,9 @@ pub const Reader = struct {
     }
 
     /// Looks up an IP address and decodes the record into T.
-    /// Returns null when the IP address is not found or the record is empty.
+    /// Returns null when the IP address has no record.
+    /// A record that is an empty map decodes to a struct with its defaults (an empty map for any.Value),
+    /// unless include_empty_values is false.
     ///
     /// The returned result owns an arena, so you should call deinit() to free it.
     pub fn query(
@@ -504,10 +510,10 @@ pub const Reader = struct {
     }
 
     /// Looks up the record for an IP address (no decoding).
-    /// It is .not_found if the IP address is not found or the record is empty,
-    /// with the network the search covered.
-    /// Empty records are skipped by default.
-    /// Use include_empty_values = true to return them.
+    /// It is .not_found if the IP address has no record, with the network the search covered.
+    /// A record that is an empty map is found, unless include_empty_values is false.
+    /// With empty records included, lookup checks only that the record is inside the data section,
+    /// so a record that does not decode gives its error when it is decoded, as in libmaxminddb.
     pub fn lookup(
         self: *const Reader,
         address: std.Io.net.IpAddress,
@@ -596,6 +602,7 @@ pub const Reader = struct {
 
     /// Scans networks within the given IP range, decoding each record into T.
     /// A null range covers every network in the database.
+    /// Records that are empty maps are included, unless include_empty_values is false.
     ///
     /// Each returned result owns an arena, so you should call deinit() to free it.
     pub fn scan(
@@ -619,8 +626,7 @@ pub const Reader = struct {
     /// A null range covers every network in the database.
     /// Use with decode() or Cache.decode() to control when decoding happens.
     ///
-    /// Empty records are skipped by default.
-    /// Use include_empty_values = true to yield them.
+    /// Records that are empty maps are included, unless include_empty_values is false.
     pub fn networks(
         self: *const Reader,
         range: ?net.Network,
@@ -647,7 +653,7 @@ pub const Reader = struct {
         var depth: usize = 0;
         if (bit_count == 32) {
             if (self.ipv4StartNetwork()) |n| {
-                // ipv4_start is a record or an empty record: start the scan at its IPv6 network.
+                // ipv4_start is a record or no data: start the scan at its IPv6 network.
                 ip_bytes = net.IP.from(n.ip);
                 depth = n.prefix_len;
             }
@@ -710,7 +716,7 @@ pub const Reader = struct {
         }
         std.debug.assert(self.ipv4_index == null);
 
-        // Every IPv4 lookup ends at ipv4_start when it is a record or an empty record.
+        // Every IPv4 lookup ends at ipv4_start when it is a record or no data.
         if (self.ipv4_start >= self.metadata.node_count) {
             return;
         }
@@ -910,7 +916,7 @@ pub const Reader = struct {
         return error.InvalidTreeNode;
     }
 
-    // The network of ipv4_start when an IPv6 tree reaches a record or an empty record before bit 96,
+    // The network of ipv4_start when an IPv6 tree reaches a record or no data before bit 96,
     // so that every IPv4 address shares it, e.g., ::/8.
     // Null when the IPv4 path reaches bit 96, so that IPv4 networks keep the IPv4 family.
     fn ipv4StartNetwork(self: *const Reader) ?net.Network {
@@ -1025,7 +1031,7 @@ pub fn DecodedIterator(T: type) type {
 }
 
 /// Iterates over results (pointer + network) without decoding records.
-/// Empty records are skipped unless include_empty_values is set.
+/// Records that are empty maps are included unless include_empty_values is false.
 /// Use Reader.decode() or Cache.decode() to decode individual results.
 pub const NetworkIterator = struct {
     reader: *const Reader,
