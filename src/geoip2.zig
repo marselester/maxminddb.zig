@@ -14,22 +14,22 @@ pub const Country = struct {
 
     const Self = @This();
     pub const Continent = struct {
-        code: []const u8 = "",
-        geoname_id: u32 = 0,
+        code: ?[]const u8 = null,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Country = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const RepresentedCountry = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
-        type: []const u8 = "",
+        type: ?[]const u8 = null,
     };
     pub const Traits = struct {
         is_anycast: bool = false,
@@ -53,21 +53,21 @@ pub const City = struct {
 
     const Self = @This();
     pub const City = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Location = struct {
-        accuracy_radius: u16 = 0,
+        accuracy_radius: ?u16 = null,
         latitude: ?f64 = null,
         longitude: ?f64 = null,
-        time_zone: []const u8 = "",
+        time_zone: ?[]const u8 = null,
     };
     pub const Postal = struct {
-        code: []const u8 = "",
+        code: ?[]const u8 = null,
     };
     pub const Subdivision = struct {
-        geoname_id: u32 = 0,
-        iso_code: []const u8 = "",
+        geoname_id: ?u32 = null,
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
 };
@@ -89,62 +89,62 @@ pub const Enterprise = struct {
 
     const Self = @This();
     pub const City = struct {
-        confidence: u16 = 0,
-        geoname_id: u32 = 0,
+        confidence: ?u16 = null,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Continent = struct {
-        code: []const u8 = "",
-        geoname_id: u32 = 0,
+        code: ?[]const u8 = null,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Country = struct {
-        confidence: u16 = 0,
-        geoname_id: u32 = 0,
+        confidence: ?u16 = null,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Location = struct {
-        accuracy_radius: u16 = 0,
+        accuracy_radius: ?u16 = null,
         latitude: ?f64 = null,
         longitude: ?f64 = null,
-        time_zone: []const u8 = "",
+        time_zone: ?[]const u8 = null,
     };
     pub const Postal = struct {
-        code: []const u8 = "",
-        confidence: u16 = 0,
+        code: ?[]const u8 = null,
+        confidence: ?u16 = null,
     };
     pub const RegisteredCountry = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const RepresentedCountry = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
-        type: []const u8 = "",
+        type: ?[]const u8 = null,
     };
     pub const Subdivision = struct {
-        confidence: u16 = 0,
-        geoname_id: u32 = 0,
-        iso_code: []const u8 = "",
+        confidence: ?u16 = null,
+        geoname_id: ?u32 = null,
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Traits = struct {
-        autonomous_system_number: u32 = 0,
-        autonomous_system_organization: []const u8 = "",
-        connection_type: []const u8 = "",
-        domain: []const u8 = "",
+        autonomous_system_number: ?u32 = null,
+        autonomous_system_organization: ?[]const u8 = null,
+        connection_type: ?[]const u8 = null,
+        domain: ?[]const u8 = null,
         is_anycast: bool = false,
-        isp: []const u8 = "",
-        mobile_country_code: []const u8 = "",
-        mobile_network_code: []const u8 = "",
-        organization: []const u8 = "",
-        user_type: []const u8 = "",
+        isp: ?[]const u8 = null,
+        mobile_country_code: ?[]const u8 = null,
+        mobile_network_code: ?[]const u8 = null,
+        organization: ?[]const u8 = null,
+        user_type: ?[]const u8 = null,
     };
 };
 
@@ -153,12 +153,12 @@ pub const Enterprise = struct {
 /// Determine the Internet Service Provider, organization name, and autonomous system organization
 /// and number associated with an IP address.
 pub const ISP = struct {
-    autonomous_system_number: u32 = 0,
-    autonomous_system_organization: []const u8 = "",
-    isp: []const u8 = "",
-    mobile_country_code: []const u8 = "",
-    mobile_network_code: []const u8 = "",
-    organization: []const u8 = "",
+    autonomous_system_number: ?u32 = null,
+    autonomous_system_organization: ?[]const u8 = null,
+    isp: ?[]const u8 = null,
+    mobile_country_code: ?[]const u8 = null,
+    mobile_network_code: ?[]const u8 = null,
+    organization: ?[]const u8 = null,
 };
 
 /// ConnectionType represents a record in the GeoIP2-Connection-Type database, for example,
@@ -166,7 +166,7 @@ pub const ISP = struct {
 /// Determine the connection type of your visitors based on their IP address.
 /// The database identifies cellular, cable/DSL, and corporate connection speeds.
 pub const ConnectionType = struct {
-    connection_type: []const u8 = "",
+    connection_type: ?[]const u8 = null,
 };
 
 /// AnonymousIP represents a record in the GeoIP2-Anonymous-IP database, for example,
@@ -185,63 +185,63 @@ pub const AnonymousIP = struct {
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP-Anonymous-Plus-Test.json.
 /// It extends AnonymousIP with additional fields like provider name and confidence scores.
 pub const AnonymousPlus = struct {
-    anonymizer_confidence: u16 = 0,
+    anonymizer_confidence: ?u16 = null,
     is_anonymous: bool = false,
     is_anonymous_vpn: bool = false,
     is_hosting_provider: bool = false,
     is_public_proxy: bool = false,
     is_residential_proxy: bool = false,
     is_tor_exit_node: bool = false,
-    network_last_seen: []const u8 = "",
-    provider_name: []const u8 = "",
+    network_last_seen: ?[]const u8 = null,
+    provider_name: ?[]const u8 = null,
 };
 
 /// DensityIncome represents a record in the GeoIP2-DensityIncome database, for example,
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP2-DensityIncome-Test.json.
 pub const DensityIncome = struct {
-    average_income: u32 = 0,
-    population_density: u32 = 0,
+    average_income: ?u32 = null,
+    population_density: ?u32 = null,
 };
 
 /// Domain represents a record in the GeoIP2-Domain database, for example,
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP2-Domain-Test.json.
 /// Look up the second level domain names associated with IPv4 and IPv6 addresses.
 pub const Domain = struct {
-    domain: []const u8 = "",
+    domain: ?[]const u8 = null,
 };
 
 /// IPRisk represents a record in the GeoIP2-IP-Risk database, for example,
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP2-IP-Risk-Test.json.
 /// It provides a risk score for an IP address along with anonymous IP indicators.
 pub const IPRisk = struct {
-    anonymizer_confidence: u16 = 0,
-    ip_risk: f64 = 0,
+    anonymizer_confidence: ?u16 = null,
+    ip_risk: ?f64 = null,
     is_anonymous: bool = false,
     is_anonymous_vpn: bool = false,
     is_hosting_provider: bool = false,
     is_public_proxy: bool = false,
     is_residential_proxy: bool = false,
     is_tor_exit_node: bool = false,
-    network_last_seen: []const u8 = "",
-    provider_name: []const u8 = "",
+    network_last_seen: ?[]const u8 = null,
+    provider_name: ?[]const u8 = null,
 };
 
 /// StaticIPScore represents a record in the GeoIP2-Static-IP-Score database, for example,
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP2-Static-IP-Score-Test.json.
 /// It indicates how static or dynamic an IP address assignment is (0-99.99).
 pub const StaticIPScore = struct {
-    score: f64 = 0,
+    score: ?f64 = null,
 };
 
 /// UserCount represents a record in the GeoIP2-User-Count database, for example,
 /// https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoIP2-User-Count-Test.json.
 /// It provides estimated user counts for IP address ranges at various prefix lengths.
 pub const UserCount = struct {
-    ipv4_24: u32 = 0,
-    ipv4_32: u32 = 0,
-    ipv6_32: u32 = 0,
-    ipv6_48: u32 = 0,
-    ipv6_64: u32 = 0,
+    ipv4_24: ?u32 = null,
+    ipv4_32: ?u32 = null,
+    ipv6_32: ?u32 = null,
+    ipv6_48: ?u32 = null,
+    ipv6_64: ?u32 = null,
 };
 
 /// Regions represents a record in the GeoIP-Regions database, for example,
@@ -260,14 +260,14 @@ pub const Regions = struct {
         subdivisions: ?collection.Array(Self.Subdivision) = null,
     };
     pub const Country = struct {
-        confidence: u16 = 0,
-        geoname_id: u32 = 0,
-        iso_code: []const u8 = "",
+        confidence: ?u16 = null,
+        geoname_id: ?u32 = null,
+        iso_code: ?[]const u8 = null,
     };
     pub const Subdivision = struct {
-        confidence: u16 = 0,
-        geoname_id: u32 = 0,
-        iso_code: []const u8 = "",
+        confidence: ?u16 = null,
+        geoname_id: ?u32 = null,
+        iso_code: ?[]const u8 = null,
     };
 };
 
@@ -276,7 +276,7 @@ pub const Regions = struct {
 /// It identifies residential proxy networks, with the provider, a confidence score,
 /// and the date the network was last seen.
 pub const ResidentialProxy = struct {
-    anonymizer_confidence: u16 = 0,
-    network_last_seen: []const u8 = "",
-    provider_name: []const u8 = "",
+    anonymizer_confidence: ?u16 = null,
+    network_last_seen: ?[]const u8 = null,
+    provider_name: ?[]const u8 = null,
 };

@@ -20,20 +20,11 @@ jobs:
         shell: bash
 
     steps:
-      - uses: actions/checkout@v6
-      # The zig 0.16 aarch64-windows binary and LLVM libs are broken,
-      # see https://codeberg.org/ziglang/zig/issues/31865.
-      # As a workaround x86_64 Zig is used via Windows ARM emulation.
-      - uses: mlugg/setup-zig@v2
-        if: matrix.os != 'windows-11-arm'
-      - name: Setup Zig
-        if: matrix.os == 'windows-11-arm'
-        run: |
-          curl -fsSLo zig.zip https://ziglang.org/download/0.17.0/zig-x86_64-windows-0.17.0.zip
-          unzip -q zig.zip -d zig-sdk
-          echo "$PWD/zig-sdk/zig-x86_64-windows-0.17.0" >> $GITHUB_PATH
-      - name: Fetch test-data
-        run: git submodule update --init
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
       - name: Run tests
         run: zig build test
       - name: Run lookup example

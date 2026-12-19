@@ -768,6 +768,44 @@ test "decode every MMDB data type" {
     }
 }
 
+test "typed decode keeps stored empty values apart from absent fields" {
+    var db = try Reader.mmap(
+        allocator,
+        io,
+        "test-data/test-data/MaxMind-DB-test-decoder.mmdb",
+        .{},
+    );
+    defer db.close();
+
+    const Record = struct {
+        utf8_string: ?[]const u8 = null,
+        boolean: ?bool = null,
+        uint16: ?u16 = null,
+        uint32: ?u32 = null,
+        int32: ?i32 = null,
+        uint64: ?u64 = null,
+        double: ?f64 = null,
+        float: ?f32 = null,
+        not_in_record: ?u32 = null,
+    };
+
+    const ip = try std.Io.net.IpAddress.parse("0.0.0.0", 0);
+    const got = (try db.query(Record, allocator, ip, .{})).?;
+    defer got.deinit();
+
+    const want = Record{
+        .utf8_string = "",
+        .boolean = false,
+        .uint16 = 0,
+        .uint32 = 0,
+        .int32 = 0,
+        .uint64 = 0,
+        .double = 0,
+        .float = 0,
+    };
+    try expectEqualDeep(want, got.value);
+}
+
 test "typed decode surfaces a type error for each mismatched field" {
     var db = try Reader.mmap(
         allocator,
@@ -883,7 +921,7 @@ test "Reader.open" {
     const got = (try db.query(geolite2.City, allocator, ip, .{})).?;
     defer got.deinit();
 
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
 }
 
 test "reject index bits > 24" {
@@ -988,11 +1026,11 @@ test "query with field name filtering" {
     // Filtered fields are decoded.
     try expectEqual(2694762, got.value.city.geoname_id);
     try expectEqual(2661886, got.value.country.geoname_id);
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
 
     // Non-filtered fields remain at defaults.
-    try expectEqualStrings("", got.value.continent.code);
-    try expectEqual(0, got.value.continent.geoname_id);
+    try std.testing.expectEqual(null, got.value.continent.code);
+    try std.testing.expectEqual(null, got.value.continent.geoname_id);
     try expectEqualDeep(geolite2.City.Location{}, got.value.location);
     try expectEqualDeep(geolite2.City.Postal{}, got.value.postal);
 }
@@ -1179,7 +1217,7 @@ test "scan yields record when start node is a data pointer" {
     }
 }
 
-test "lookup skips empty records by default" {
+test "lookup includes empty records by default" {
     var db = try Reader.mmap(
         allocator,
         io,
@@ -1191,11 +1229,42 @@ test "lookup skips empty records by default" {
     // 1.0.0.1 is in the db but its record is empty.
     const ip = try std.Io.net.IpAddress.parse("1.0.0.1", 0);
 
-    // Empty records are skipped by default.
-    const want: Reader.Lookup = .{ .not_found = try Network.parse("1.0.0.0/15") };
-    try expectEqual(want, try db.lookup(ip, .{}));
+    try expect((try db.lookup(ip, .{})) == .found);
 
-    try expect((try db.lookup(ip, .{ .include_empty_values = true })) == .found);
+    const want: Reader.Lookup = .{
+        .not_found = try Network.parse("1.0.0.0/15"),
+    };
+    try expectEqual(want, try db.lookup(ip, .{ .include_empty_values = false }));
+
+    // The typed record counts as an address that is not anonymous.
+    const got = (try db.query(geoip2.AnonymousIP, allocator, ip, .{})).?;
+    defer got.deinit();
+    try expectEqualDeep(geoip2.AnonymousIP{}, got.value);
+    try expectEqual(null, try db.query(geoip2.AnonymousIP, allocator, ip, .{ .include_empty_values = false }));
+
+    // Without a schema, the record is an empty map.
+    const raw = (try db.query(any.Value, allocator, ip, .{})).?;
+    defer raw.deinit();
+    try expectEqual(0, raw.value.map.len);
+}
+
+test "with empty records included, a record that does not decode fails at decode" {
+    var db = try Reader.mmap(
+        allocator,
+        io,
+        "test-data/bad-data/libmaxminddb/libmaxminddb-pointer-into-metadata.mmdb",
+        .{},
+    );
+    defer db.close();
+
+    // The record is a pointer into the metadata.
+    // The default lookup does not read the record.
+    const ip = try std.Io.net.IpAddress.parse("1.1.1.1", 0);
+    const result = (try db.lookup(ip, .{})).found;
+    try expectError(error.InvalidPointer, db.decode(any.Value, allocator, result, .{}));
+
+    // Skipping empty records reads the record, so lookup reports it.
+    try expectError(error.InvalidPointer, db.lookup(ip, .{ .include_empty_values = false }));
 }
 
 test "lookup reports the network with or without a record" {
@@ -1225,7 +1294,7 @@ test "lookup reports the network with or without a record" {
     }
 }
 
-test "scan skips empty records" {
+test "scan includes empty records unless asked to skip them" {
     var db = try Reader.mmap(
         allocator,
         io,
@@ -1234,11 +1303,14 @@ test "scan skips empty records" {
     );
     defer db.close();
 
-    // All records including empty.
+    // Every record, empty ones included, by default.
     {
-        var it = try db.scan(geoip2.AnonymousIP, allocator, net.Network.all_ipv6, .{
-            .include_empty_values = true,
-        });
+        var it = try db.scan(
+            geoip2.AnonymousIP,
+            allocator,
+            net.Network.all_ipv6,
+            .{},
+        );
 
         var n: usize = 0;
         while (try it.next()) |item| : (n += 1) {
@@ -1249,9 +1321,12 @@ test "scan skips empty records" {
 
     // Only non-empty records.
     {
-        var it = try db.scan(geoip2.AnonymousIP, allocator, net.Network.all_ipv6, .{
-            .include_empty_values = false,
-        });
+        var it = try db.scan(
+            geoip2.AnonymousIP,
+            allocator,
+            net.Network.all_ipv6,
+            .{ .include_empty_values = false },
+        );
 
         var n: usize = 0;
         while (try it.next()) |item| : (n += 1) {
@@ -1322,6 +1397,40 @@ test "getPath returns null for unresolved paths" {
     try expectEqual(null, try db.getPath(result, &.{"nonexistent"}));
     try expectEqual(null, try db.getPath(result, &.{ "country", "nonexistent" }));
     try expectEqual(null, try db.getPath(result, &.{ "country", "iso_code", "nope" }));
+}
+
+test "getPath reads an array index only as an optional minus and decimal digits" {
+    var db = try Reader.mmap(
+        allocator,
+        io,
+        "test-data/test-data/GeoIP2-City-Test.mmdb",
+        .{},
+    );
+    defer db.close();
+
+    const ip = try std.Io.net.IpAddress.parse("2.125.160.216", 0);
+    const result = (try db.lookup(ip, .{})).found;
+
+    const tests = [_]struct { step: []const u8, want: ?[]const u8 }{
+        .{ .step = "0", .want = "ENG" },
+        .{ .step = "1", .want = "WBK" },
+        .{ .step = "01", .want = "WBK" },
+        .{ .step = "-1", .want = "WBK" },
+        .{ .step = "0_1", .want = null },
+        .{ .step = "+1", .want = null },
+        .{ .step = "", .want = null },
+        .{ .step = " 0", .want = null },
+        .{ .step = "-", .want = null },
+        .{ .step = "0x1", .want = null },
+    };
+    for (tests) |tc| {
+        const got = try db.getPath(result, &.{ "subdivisions", tc.step, "iso_code" });
+        if (tc.want) |want| {
+            try expectEqualStrings(want, got.?.string);
+        } else {
+            try expectEqual(null, got);
+        }
+    }
 }
 
 test "Array.at and Array.len" {
