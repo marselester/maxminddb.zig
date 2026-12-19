@@ -16,7 +16,8 @@ pub fn main(init: std.process.Init) !void {
     const city = try db.query(maxminddb.geoip2.City, allocator, ip, .{}) orelse return;
     defer city.deinit();
 
-    for (city.value.country.names.?.entries) |e| {
+    const names = city.value.country.names orelse return;
+    for (names.entries) |e| {
         std.debug.print("{s} = {s}\n", .{ e.key, e.value });
     }
 }

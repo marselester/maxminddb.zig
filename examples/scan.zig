@@ -16,8 +16,8 @@ pub fn main(init: std.process.Init) !void {
     while (try it.next()) |item| {
         defer item.deinit();
 
-        const continent = item.value.continent.code;
-        const country = item.value.country.iso_code;
+        const continent = item.value.continent.code orelse "";
+        const country = item.value.country.iso_code orelse "";
         var city: []const u8 = "";
         if (item.value.city.names) |city_names| {
             city = city_names.get("en") orelse "";

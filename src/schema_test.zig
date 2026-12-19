@@ -46,7 +46,7 @@ test "GeoLite2 Country" {
     const got = (try db.query(geolite2.Country, allocator, ip, .{})).?;
     defer got.deinit();
 
-    try expectEqualStrings("EU", got.value.continent.code);
+    try expectEqualStrings("EU", got.value.continent.code.?);
     try expectEqual(6255148, got.value.continent.geoname_id);
     try expectEqualMaps(
         got.value.continent.names.?,
@@ -56,7 +56,7 @@ test "GeoLite2 Country" {
 
     try expectEqual(2661886, got.value.country.geoname_id);
     try expectEqual(true, got.value.country.is_in_european_union);
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -65,7 +65,7 @@ test "GeoLite2 Country" {
 
     try expectEqual(2921044, got.value.registered_country.geoname_id);
     try expectEqual(true, got.value.registered_country.is_in_european_union);
-    try expectEqualStrings("DE", got.value.registered_country.iso_code);
+    try expectEqualStrings("DE", got.value.registered_country.iso_code.?);
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -79,11 +79,11 @@ test "GeoLite2 Country" {
     const got_v6 = (try db.query(geolite2.Country, allocator, ipv6, .{})).?;
     defer got_v6.deinit();
 
-    try expectEqualStrings("JP", got_v6.value.country.iso_code);
+    try expectEqualStrings("JP", got_v6.value.country.iso_code.?);
 
     var buf: [64]u8 = undefined;
     const got_network = try std.mem.print(&buf, "{f}", .{got_v6.network});
-    try expectEqualStrings("2001:0218:0000:0000:0000:0000:0000:0000/32", got_network);
+    try expectEqualStrings("2001:218::/32", got_network);
 }
 
 test "GeoLite2 City" {
@@ -108,7 +108,7 @@ test "GeoLite2 City" {
         &.{ "Linköping", "Linköping", "Linköping", "リンシェーピング", "林雪平" },
     );
 
-    try expectEqualStrings("EU", got.value.continent.code);
+    try expectEqualStrings("EU", got.value.continent.code.?);
     try expectEqual(6255148, got.value.continent.geoname_id);
     try expectEqualMaps(
         got.value.continent.names.?,
@@ -118,7 +118,7 @@ test "GeoLite2 City" {
 
     try expectEqual(2661886, got.value.country.geoname_id);
     try expectEqual(true, got.value.country.is_in_european_union);
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -139,7 +139,7 @@ test "GeoLite2 City" {
 
     try expectEqual(2921044, got.value.registered_country.geoname_id);
     try expectEqual(true, got.value.registered_country.is_in_european_union);
-    try expectEqualStrings("DE", got.value.registered_country.iso_code);
+    try expectEqualStrings("DE", got.value.registered_country.iso_code.?);
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -151,7 +151,7 @@ test "GeoLite2 City" {
     try expectEqual(1, got.value.subdivisions.?.items.len);
     const sub = got.value.subdivisions.?.items[0];
     try expectEqual(2685867, sub.geoname_id);
-    try expectEqualStrings("E", sub.iso_code);
+    try expectEqualStrings("E", sub.iso_code.?);
     try expectEqualMaps(
         sub.names.?,
         &.{ "en", "fr" },
@@ -200,7 +200,7 @@ test "GeoIP2 Country" {
     const got = (try db.query(geoip2.Country, allocator, ip, .{})).?;
     defer got.deinit();
 
-    try expectEqualStrings("EU", got.value.continent.code);
+    try expectEqualStrings("EU", got.value.continent.code.?);
     try expectEqual(6255148, got.value.continent.geoname_id);
     try expectEqualMaps(
         got.value.continent.names.?,
@@ -210,7 +210,7 @@ test "GeoIP2 Country" {
 
     try expectEqual(2661886, got.value.country.geoname_id);
     try expectEqual(true, got.value.country.is_in_european_union);
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -219,7 +219,7 @@ test "GeoIP2 Country" {
 
     try expectEqual(2921044, got.value.registered_country.geoname_id);
     try expectEqual(true, got.value.registered_country.is_in_european_union);
-    try expectEqualStrings("DE", got.value.registered_country.iso_code);
+    try expectEqualStrings("DE", got.value.registered_country.iso_code.?);
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -255,18 +255,18 @@ test "GeoIP2 Country RepresentedCountry" {
     const got = (try db.query(geoip2.Country, allocator, ip, .{})).?;
     defer got.deinit();
 
-    try expectEqualStrings("AS", got.value.continent.code);
+    try expectEqualStrings("AS", got.value.continent.code.?);
     try expectEqual(6255147, got.value.continent.geoname_id);
 
     try expectEqual(1694008, got.value.country.geoname_id);
-    try expectEqualStrings("PH", got.value.country.iso_code);
+    try expectEqualStrings("PH", got.value.country.iso_code.?);
 
     try expectEqual(1694008, got.value.registered_country.geoname_id);
-    try expectEqualStrings("PH", got.value.registered_country.iso_code);
+    try expectEqualStrings("PH", got.value.registered_country.iso_code.?);
 
     try expectEqual(6252001, got.value.represented_country.geoname_id);
-    try expectEqualStrings("US", got.value.represented_country.iso_code);
-    try expectEqualStrings("military", got.value.represented_country.type);
+    try expectEqualStrings("US", got.value.represented_country.iso_code.?);
+    try expectEqualStrings("military", got.value.represented_country.type.?);
 }
 
 test "GeoIP2 City" {
@@ -291,7 +291,7 @@ test "GeoIP2 City" {
         &.{ "Linköping", "Linköping", "Linköping", "リンシェーピング", "林雪平" },
     );
 
-    try expectEqualStrings("EU", got.value.continent.code);
+    try expectEqualStrings("EU", got.value.continent.code.?);
     try expectEqual(6255148, got.value.continent.geoname_id);
     try expectEqualMaps(
         got.value.continent.names.?,
@@ -301,7 +301,7 @@ test "GeoIP2 City" {
 
     try expectEqual(2661886, got.value.country.geoname_id);
     try expectEqual(true, got.value.country.is_in_european_union);
-    try expectEqualStrings("SE", got.value.country.iso_code);
+    try expectEqualStrings("SE", got.value.country.iso_code.?);
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -322,7 +322,7 @@ test "GeoIP2 City" {
 
     try expectEqual(2921044, got.value.registered_country.geoname_id);
     try expectEqual(true, got.value.registered_country.is_in_european_union);
-    try expectEqualStrings("DE", got.value.registered_country.iso_code);
+    try expectEqualStrings("DE", got.value.registered_country.iso_code.?);
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -334,7 +334,7 @@ test "GeoIP2 City" {
     try expectEqual(1, got.value.subdivisions.?.items.len);
     const sub = got.value.subdivisions.?.items[0];
     try expectEqual(2685867, sub.geoname_id);
-    try expectEqualStrings("E", sub.iso_code);
+    try expectEqualStrings("E", sub.iso_code.?);
     try expectEqualMaps(
         sub.names.?,
         &.{ "en", "fr" },
@@ -378,7 +378,7 @@ test "GeoIP2 Enterprise" {
         &.{"Chatham"},
     );
 
-    try expectEqualStrings("NA", got.value.continent.code);
+    try expectEqualStrings("NA", got.value.continent.code.?);
     try expectEqual(6255149, got.value.continent.geoname_id);
     try expectEqualMaps(
         got.value.continent.names.?,
@@ -389,7 +389,7 @@ test "GeoIP2 Enterprise" {
     try expectEqual(99, got.value.country.confidence);
     try expectEqual(6252001, got.value.country.geoname_id);
     try expectEqual(false, got.value.country.is_in_european_union);
-    try expectEqualStrings("US", got.value.country.iso_code);
+    try expectEqualStrings("US", got.value.country.iso_code.?);
     try expectEqualMaps(
         got.value.country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -416,7 +416,7 @@ test "GeoIP2 Enterprise" {
 
     try expectEqual(6252001, got.value.registered_country.geoname_id);
     try expectEqual(false, got.value.registered_country.is_in_european_union);
-    try expectEqualStrings("US", got.value.registered_country.iso_code);
+    try expectEqualStrings("US", got.value.registered_country.iso_code.?);
     try expectEqualMaps(
         got.value.registered_country.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -429,7 +429,7 @@ test "GeoIP2 Enterprise" {
     const sub = got.value.subdivisions.?.items[0];
     try expectEqual(93, sub.confidence);
     try expectEqual(5128638, sub.geoname_id);
-    try expectEqualStrings("NY", sub.iso_code);
+    try expectEqualStrings("NY", sub.iso_code.?);
     try expectEqualMaps(
         sub.names.?,
         &.{ "de", "en", "es", "fr", "ja", "pt-BR", "ru", "zh-CN" },
@@ -668,15 +668,29 @@ test "GeoIP2 User-Count" {
 
     try expectEqual(DatabaseType.geoip_user_count, DatabaseType.new(db.metadata.database_type));
 
-    const ip = try std.Io.net.IpAddress.parse("1.2.3.4", 0);
-    const got = (try db.query(geoip2.UserCount, allocator, ip, .{})).?;
-    defer got.deinit();
+    {
+        const ip = try std.Io.net.IpAddress.parse("1.2.3.4", 0);
+        const got = (try db.query(geoip2.UserCount, allocator, ip, .{})).?;
+        defer got.deinit();
 
-    const want = geoip2.UserCount{
-        .ipv4_24 = 4,
-        .ipv4_32 = 3,
-    };
-    try expectEqualDeep(want, got.value);
+        const want = geoip2.UserCount{
+            .ipv4_24 = 4,
+            .ipv4_32 = 3,
+        };
+        try expectEqualDeep(want, got.value);
+    }
+    // 1.0.0.0/15 stores zero counts: a stored 0 stays 0, not null.
+    {
+        const ip = try std.Io.net.IpAddress.parse("1.0.0.1", 0);
+        const got = (try db.query(geoip2.UserCount, allocator, ip, .{})).?;
+        defer got.deinit();
+
+        const want = geoip2.UserCount{
+            .ipv4_24 = 0,
+            .ipv4_32 = 0,
+        };
+        try expectEqualDeep(want, got.value);
+    }
 }
 
 test "GeoIP Regions" {

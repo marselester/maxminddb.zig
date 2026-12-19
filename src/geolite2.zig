@@ -12,22 +12,22 @@ pub const Country = struct {
 
     const Self = @This();
     pub const Continent = struct {
-        code: []const u8 = "",
-        geoname_id: u32 = 0,
+        code: ?[]const u8 = null,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Country = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const RepresentedCountry = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         is_in_european_union: bool = false,
-        iso_code: []const u8 = "",
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
-        type: []const u8 = "",
+        type: ?[]const u8 = null,
     };
 };
 
@@ -46,21 +46,21 @@ pub const City = struct {
 
     const Self = @This();
     pub const City = struct {
-        geoname_id: u32 = 0,
+        geoname_id: ?u32 = null,
         names: ?collection.Map([]const u8) = null,
     };
     pub const Location = struct {
-        accuracy_radius: u16 = 0,
+        accuracy_radius: ?u16 = null,
         latitude: ?f64 = null,
         longitude: ?f64 = null,
-        time_zone: []const u8 = "",
+        time_zone: ?[]const u8 = null,
     };
     pub const Postal = struct {
-        code: []const u8 = "",
+        code: ?[]const u8 = null,
     };
     pub const Subdivision = struct {
-        geoname_id: u32 = 0,
-        iso_code: []const u8 = "",
+        geoname_id: ?u32 = null,
+        iso_code: ?[]const u8 = null,
         names: ?collection.Map([]const u8) = null,
     };
 };
@@ -68,6 +68,6 @@ pub const City = struct {
 /// Provides the autonomous system number and organization for IP addresses for analytics,
 /// e.g., https://github.com/maxmind/MaxMind-DB/blob/main/source-data/GeoLite2-ASN-Test.json.
 pub const ASN = struct {
-    autonomous_system_number: u32 = 0,
-    autonomous_system_organization: []const u8 = "",
+    autonomous_system_number: ?u32 = null,
+    autonomous_system_organization: ?[]const u8 = null,
 };

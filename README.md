@@ -48,7 +48,14 @@ See [examples](./examples/).
 ### Lookup
 
 Use `query()` for IP lookups in basic cases.
-It returns `Decoded` or null when the IP is not found or the record is empty.
+It returns a record or null when the IP address has no record.
+In the GeoIP/GeoLite schema:
+
+- a number or string field that the record doesn't have is `null`,
+- a flag the record doesn't have is `false`, because MaxMind databases store only `true` flags,
+- a record that is an empty map is also returned, so in Anonymous-IP you should check its fields,
+  not whether a record was found.
+
 Each result owns an arena so you should call `result.deinit()` to free it.
 
 ```zig
@@ -57,22 +64,26 @@ defer db.close();
 
 if (try db.query(maxminddb.geolite2.City, allocator, ip, .{})) |result| {
     defer result.deinit();
-    std.debug.print("{f} {s}\n", .{ result.network, result.value.city.names.?.get("en").? });
+    const city = if (result.value.city.names) |names| names.get("en") orelse "" else "";
+    std.debug.print("{f} {s}\n", .{ result.network, city });
 }
 ```
 
 Use `.only` to decode only the top-level fields you need.
+Fields that were not included use default values.
 
 ```zig
 const fields = &.{ "city", "country" };
 
 if (try db.query(maxminddb.geolite2.City, allocator, ip, .{ .only = fields })) |result| {
     defer result.deinit();
-    std.debug.print("{f} {s}\n", .{ result.network, result.value.city.names.?.get("en").? });
+    const city = if (result.value.city.names) |names| names.get("en") orelse "" else "";
+    std.debug.print("{f} {s}\n", .{ result.network, city });
 }
 ```
 
 Alternatively, define your own struct with only the fields you need.
+Note, fields with defaults such as `0` or `""` cannot tell an absent value from a stored one.
 
 ```zig
 const MyCity = struct {
@@ -119,11 +130,14 @@ for (ips) |ip| {
         .not_found => continue,
     };
     const value = try cache.decode(&db, result, decode_options);
-    std.debug.print("{f} {s}\n", .{ result.network, value.city.names.?.get("en").? });
+    const city = if (value.city.names) |names| names.get("en") orelse "" else "";
+    std.debug.print("{f} {s}\n", .{ result.network, city });
 }
 ```
 
-Use `lookup()` to check if an IP exists without decoding.
+Use `lookup()` to check if an IP address has a record without decoding.
+A record that is an empty map is found too,
+so you can pass `.include_empty_values = false` to treat it as not found.
 
 ```zig
 switch (try db.lookup(ip, .{})) {
@@ -152,7 +166,8 @@ const arena_allocator = arena.allocator();
 
 for (ips) |ip| {
     if (try db.query(maxminddb.geolite2.City, arena_allocator, ip, .{})) |result| {
-        std.debug.print("{f} {s}\n", .{ result.network, result.value.city.names.?.get("en").? });
+        const city = if (result.value.city.names) |names| names.get("en") orelse "" else "";
+        std.debug.print("{f} {s}\n", .{ result.network, city });
     }
     _ = arena.reset(.retain_capacity);
 }
@@ -166,6 +181,8 @@ the cached values will be corrupted.
 Use `scan()` to iterate over networks in the database.
 Pass `null` for the whole database, or a `Network` to scan one range.
 Each result owns an arena so you should call `deinit()` to free it.
+Networks whose record is an empty map are included like in Go/Rust readers.
+You can set `.include_empty_values = false` to skip them.
 
 ```zig
 var it = try db.scan(maxminddb.any.Value, allocator, null, .{});
